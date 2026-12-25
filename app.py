@@ -1,7 +1,8 @@
 """Sphura home, academic tutor and video finder."""
 import html
 import streamlit as st
-from ai_helpers import STREAMS, SUBJECTS, FORMATS, ask_gemini
+from ai_helpers import STREAMS, SUBJECTS, FORMATS
+from local_tutor import ask_study
 from video_finder import find_videos
 from mirror import show_mirror
 
@@ -33,7 +34,7 @@ if page == "Home":
 
 elif page == "Study Assistant":
     st.title("📚 Study Assistant")
-    st.caption("Questions are sent to Google Gemini when you submit them. Avoid personal information.")
+    st.caption("Free local AI · No API key needed. Small-model answers may contain mistakes. Check important answers with your textbook.")
     stream = st.selectbox("Stream", STREAMS)
     subject = st.selectbox("Subject", SUBJECTS[stream] + ["Other subject"])
     if subject == "Other subject":
@@ -53,7 +54,7 @@ elif page == "Study Assistant":
         prompt = f"Class 12 CBSE | {stream} | {subject} | {topic or 'General'} | {answer_type}\nQuestion: {question}"
         try:
             with st.spinner("Preparing your study response..."):
-                answer = ask_gemini(prompt, st.session_state.messages)
+                answer = ask_study(prompt, st.session_state.messages)
             st.session_state.messages.extend([
                 {"role": "user", "content": f"{question}\n\n{stream} · {answer_type}"},
                 {"role": "assistant", "content": answer}
