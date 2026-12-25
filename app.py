@@ -1,12 +1,16 @@
 """Sphura home, academic tutor and video finder."""
 import html
 import streamlit as st
-from ai_helpers import STREAMS, SUBJECTS, FORMATS, ask_gemini, find_videos
+from ai_helpers import STREAMS, SUBJECTS, FORMATS, ask_gemini
+from video_finder import find_videos
 from mirror import show_mirror
 
 st.set_page_config(page_title="Sphura", page_icon="🌿", layout="wide")
+def go_to(page_name):
+    st.session_state.page = page_name
+
 st.sidebar.title("🌿 Sphura")
-page = st.sidebar.radio("Explore", ["Home", "Study Assistant", "Video Finder", "Personality Mirror"])
+page = st.sidebar.radio("Explore", ["Home", "Study Assistant", "Video Finder", "Personality Mirror"], key="page")
 st.sidebar.caption("Learning and self-reflection for students")
 
 if page == "Home":
@@ -16,13 +20,16 @@ if page == "Home":
     with a:
         st.subheader("📚 Study Assistant")
         st.write("Ask academic questions and choose your answer format.")
+        st.button("Start studying", on_click=go_to, args=("Study Assistant",), use_container_width=True)
     with b:
         st.subheader("▶️ Video Finder")
         st.write("Find lessons for Science, Commerce and Humanities.")
+        st.button("Find videos", on_click=go_to, args=("Video Finder",), use_container_width=True)
     with c:
         st.subheader("🪞 Personality Mirror")
         st.write("Reflect on your strengths and growth areas.")
-    st.info("Choose a tool from the sidebar to begin.")
+        st.button("Open the mirror", on_click=go_to, args=("Personality Mirror",), use_container_width=True)
+    st.caption("Choose a tool above to begin.")
 
 elif page == "Study Assistant":
     st.title("📚 Study Assistant")
@@ -72,18 +79,20 @@ elif page == "Video Finder":
             st.warning("Enter a subject and topic first.")
         else:
             with st.spinner("Finding lessons..."):
-                videos, link = find_videos(stream, f"{subject} {topic.strip()}", f"{style} {confidence}")
-            st.session_state.video_results = (videos, link)
+                videos = find_videos(stream, subject, topic.strip(), style, confidence)
+            st.session_state.video_results = (videos, f"{subject} · {topic.strip()}")
     if "video_results" in st.session_state:
-        videos, link = st.session_state.video_results
-        st.subheader("Suggested lessons")
+        videos, searched_topic = st.session_state.video_results
+        st.subheader(f"Recommended lessons · {searched_topic}")
         if not videos:
-            st.info("Individual results are unavailable. Use the YouTube search link below.")
+            st.info("No matching videos could be loaded right now. Try a more specific topic or try again later.")
         for video in videos:
-            st.write(html.unescape(video["title"]))
-            st.caption(html.unescape(video["channel"]))
-            st.video(f"https://www.youtube.com/watch?v={video['id']}")
-        st.link_button("Browse matching YouTube results", link)
+            url = f"https://www.youtube.com/watch?v={video['id']}"
+            with st.container(border=True):
+                st.markdown(f"**{html.unescape(video['title'])}**")
+                st.caption(html.unescape(video.get("channel", "YouTube lesson")))
+                st.video(url)
+                st.link_button("Watch on YouTube ↗", url)
 
 else:
     show_mirror()
